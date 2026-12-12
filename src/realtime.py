@@ -52,7 +52,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from vol_managed_factors import BASE, DATA, OUT, FIG, FACTORS, load_factors  # noqa: E402
+from vol_managed_factors import BASE, DATA, OUT, FIG, FACTORS, SAMPLE_END, load_factors  # noqa: E402
 
 GEN = os.path.join(BASE, "paper", "generated")
 PAPER_IMG = os.path.join(BASE, "paper", "images")
@@ -101,14 +101,15 @@ def _fetch_monthly(url: str) -> pd.DataFrame:
 def load_monthly() -> pd.DataFrame:
     cache = os.path.join(DATA, "ff_factors_monthly.csv")
     if os.path.exists(cache):
-        return pd.read_csv(cache, index_col=0, parse_dates=True)
-    ff5 = _fetch_monthly(FF5_M_URL)
-    mom = _fetch_monthly(MOM_M_URL)
-    mom.columns = ["Mom"]
-    df = ff5.join(mom, how="inner").dropna()
-    os.makedirs(DATA, exist_ok=True)
-    df.to_csv(cache)
-    return df
+        df = pd.read_csv(cache, index_col=0, parse_dates=True)
+    else:
+        ff5 = _fetch_monthly(FF5_M_URL)
+        mom = _fetch_monthly(MOM_M_URL)
+        mom.columns = ["Mom"]
+        df = ff5.join(mom, how="inner").dropna()
+        os.makedirs(DATA, exist_ok=True)
+        df.to_csv(cache)
+    return df[df.index <= SAMPLE_END]       # pinned: see SAMPLE_END in vol_managed_factors.py
 
 
 def ewma_signal(daily: pd.Series, halflife: float = SIGNAL_HALFLIFE) -> pd.Series:

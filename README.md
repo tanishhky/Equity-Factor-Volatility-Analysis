@@ -79,6 +79,8 @@ cd paper && pdflatex letter.tex
 
 Numbers land in `paper/generated/` and `output/`; the manuscript reads them directly, so no figure in the text is typed by hand.
 
+The sample ends in August 2026 (`SAMPLE_END` in `src/vol_managed_factors.py`). French's library keeps adding months, so the pin is what makes a fresh download reproduce the manuscript; his revisions of older months move only the third decimal.
+
 ## Repository
 
 ```
