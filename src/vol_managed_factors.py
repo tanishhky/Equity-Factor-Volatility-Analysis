@@ -82,17 +82,27 @@ def _fetch_zip_csv(url: str) -> pd.DataFrame:
     return df
 
 
+# The published letter (SSRN 7113079) ends in August 2026. French's library
+# keeps adding months, so without this pin a later run quietly extends the
+# sample and the paper's numbers drift (an October 2026 download gives momentum
+# 0.93 and Holm p = 0.017 instead of 0.94 and 0.023). Pinned, a fresh download
+# reproduces the paper; French's revisions of older months move only the third
+# decimal. Move the pin deliberately, and regenerate the paper, to extend.
+SAMPLE_END = "2026-08-31"
+
+
 def load_factors() -> pd.DataFrame:
     os.makedirs(DATA, exist_ok=True)
     cache = os.path.join(DATA, "ff_factors_daily.csv")
     if os.path.exists(cache):
-        return pd.read_csv(cache, index_col=0, parse_dates=True)
-    ff5 = _fetch_zip_csv(FF5_URL)
-    mom = _fetch_zip_csv(MOM_URL)
-    mom.columns = ["Mom"]
-    df = ff5.join(mom, how="inner").dropna()
-    df.to_csv(cache)
-    return df
+        df = pd.read_csv(cache, index_col=0, parse_dates=True)
+    else:
+        ff5 = _fetch_zip_csv(FF5_URL)
+        mom = _fetch_zip_csv(MOM_URL)
+        mom.columns = ["Mom"]
+        df = ff5.join(mom, how="inner").dropna()
+        df.to_csv(cache)
+    return df[df.index <= SAMPLE_END]
 
 
 def to_monthly(daily: pd.Series) -> pd.DataFrame:
